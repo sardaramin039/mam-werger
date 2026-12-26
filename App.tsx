@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toast, ToastMessage } from './components/Toast';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { TranslationLab } from './views/TranslationLab';
 import { HistoryItem, LibraryItem, Language, SourceLanguage, TranslationMode } from './types';
 
@@ -26,12 +26,7 @@ const ViewLoadingFallback: React.FC = () => (
     لە بارکردندایە...
   </div>
 );
-import { syncLocalLibraryToCloud } from './services/libraryService';
-import { syncGlossaryWithCloud } from './services/glossaryService';
-import { SIGNED_OUT_EVENT } from './lib/userCache';
-
 const AppShell: React.FC = () => {
-  const { user, authReady, authError, clearAuthError } = useAuth();
   const [currentMode, setCurrentMode] = useState<TranslationMode>(TranslationMode.UNIFIED);
   const [visitedImageTab, setVisitedImageTab] = useState(false);
   const [visitedMediaTab, setVisitedMediaTab] = useState(false);
@@ -40,7 +35,6 @@ const AppShell: React.FC = () => {
   const [showHistory, setShowHistory] = useState(false);
   const [selectedHistoryItem, setSelectedHistoryItem] = useState<HistoryItem | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const syncedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (currentMode === TranslationMode.IMAGE && !visitedImageTab) setVisitedImageTab(true);
@@ -67,61 +61,6 @@ const AppShell: React.FC = () => {
       // Ignore storage quota errors
     }
   }, [history]);
-
-  useEffect(() => {
-    const onSignedOut = () => {
-      setHistory([]);
-      setSelectedHistoryItem(null);
-      setShowHistory(false);
-    };
-    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
-  }, []);
-
-  // Surface auth errors via non-blocking toast
-  useEffect(() => {
-    if (authError) {
-      setToast({ id: Date.now(), text: authError, tone: 'error' });
-      clearAuthError();
-    }
-  }, [authError, clearAuthError]);
-
-  // Sync local library & glossary once per verified Google sign-in
-  useEffect(() => {
-    if (!authReady) return;
-    if (!user || !user.emailVerified) {
-      syncedUidRef.current = null;
-      return;
-    }
-    if (syncedUidRef.current === user.uid) return;
-    syncedUidRef.current = user.uid;
-
-    let cancelled = false;
-    Promise.all([syncLocalLibraryToCloud(), syncGlossaryWithCloud()])
-      .then(() => {
-        if (!cancelled) {
-          window.dispatchEvent(new Event('mam-werger:glossary-synced'));
-          setToast({
-            id: Date.now(),
-            text: 'هاوکاتکردنی هەوری چالاک کرا (کتێبخانە و فەرهەنگۆک).',
-            tone: 'success',
-          });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setToast({
-            id: Date.now(),
-            text: 'نەتوانرا هەموو داتاکان لەگەڵ هەور هاوکات بکرێن.',
-            tone: 'error',
-          });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [authReady, user]);
 
   const handleAddHistory = useCallback((item: HistoryItem) => {
     setHistory((prev) => [item, ...prev.slice(0, 99)]);

@@ -13,14 +13,13 @@ import {
   Copy,
   Check,
   Loader2,
-  Cloud,
+  HardDrive,
   Download,
   ExternalLink,
   CheckCheck,
   FileCode2,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { useAuth } from '../contexts/AuthContext';
 import { exportBilingualToWord, exportToPdf } from '../lib/exportUtils';
 import { SIGNED_OUT_EVENT } from '../lib/userCache';
 import { copyTextToClipboard } from '../lib/clipboard';
@@ -63,7 +62,6 @@ interface LibraryViewProps {
 }
 
 export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
-  const { user, authReady, signInWithGoogle } = useAuth();
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -93,10 +91,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
   };
 
   useEffect(() => {
-    if (!authReady) return;
     setSelectedItem(null);
     loadLibrary();
-  }, [authReady, user?.uid]);
+  }, []);
 
   useEffect(() => {
     const onSignedOut = () => {
@@ -241,20 +238,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
 
         <div className="px-4 py-2 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 text-[11px] text-slate-600 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Cloud className={`w-3.5 h-3.5 shrink-0 ${user ? 'text-emerald-600' : 'text-slate-400'}`} />
-            <span className="truncate">
-              {user ? 'هاوکاتکراو لەگەڵ هەور' : 'پاشەکەوتی ناوخۆیی'}
-            </span>
+            <HardDrive className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+            <span className="truncate">پاشەکەوتی ناوخۆیی</span>
           </div>
-          {!user && (
-            <button
-              type="button"
-              onClick={() => signInWithGoogle()}
-              className="text-[#7F1D1D] font-medium hover:underline whitespace-nowrap shrink-0"
-            >
-              چوونەژوورەوە
-            </button>
-          )}
         </div>
 
         {loadError && (

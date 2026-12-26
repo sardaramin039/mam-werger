@@ -1,31 +1,44 @@
-import { auth } from './firebase';
-import { ApiHttpError } from './apiErrors';
+const GUEST_ID_STORAGE_KEY = 'mam_werger_guest_id';
+const SAFE_GUEST_ID_REGEX = /^[a-zA-Z0-9_-]{3,80}$/;
 
-const SIGN_IN_REQUIRED_MESSAGE = 'تکایە سەرەتا بە ئەکاونتی Google بچۆ ژوورەوە.';
+function generateGuestId(): string {
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      : Math.random().toString(36).slice(2, 14);
+  return `guest_${rand}`;
+}
 
 /**
- * Resolves fresh Firebase ID token Authorization headers for authenticated backend API calls.
- * Waits for Firebase Auth session restoration before checking auth.currentUser.
+ * Returns a persistent local guest identifier stored in localStorage.
+ * Falls back safely to 'guest-local' when storage is unavailable.
+ */
+export function getLocalGuestId(): string {
+  if (typeof localStorage === 'undefined') {
+    return 'guest-local';
+  }
+  try {
+    const existing = localStorage.getItem(GUEST_ID_STORAGE_KEY)?.trim() || '';
+    if (SAFE_GUEST_ID_REGEX.test(existing)) {
+      return existing;
+    }
+    const next = generateGuestId();
+    localStorage.setItem(GUEST_ID_STORAGE_KEY, next);
+    return next;
+  } catch {
+    return 'guest-local';
+  }
+}
+
+/**
+ * Returns standard JSON headers with a persistent local X-Guest-Id header.
+ * No sign-in or Firebase Auth token is required.
  */
 export const getFirebaseAuthHeaders = async (
-  forceRefresh = false
+  _forceRefresh = false
 ): Promise<Record<string, string>> => {
-  if (typeof auth.authStateReady === 'function') {
-    await auth.authStateReady();
-  }
-
-  const user = auth.currentUser;
-  if (!user) {
-    throw new ApiHttpError(SIGN_IN_REQUIRED_MESSAGE, 401);
-  }
-
-  const token = await user.getIdToken(forceRefresh);
-  if (!token) {
-    throw new ApiHttpError(SIGN_IN_REQUIRED_MESSAGE, 401);
-  }
-
   return {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
+    'X-Guest-Id': getLocalGuestId(),
   };
 };

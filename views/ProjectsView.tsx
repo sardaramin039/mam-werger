@@ -5,7 +5,7 @@ import {
   FolderKanban,
   Loader2,
   Trash2,
-  Cloud,
+  HardDrive,
   AlertCircle,
   Pause,
   Play,
@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { TranslationProject } from '../src/types/database';
 import { DatabaseService } from '../services/dbService';
-import { useAuth } from '../contexts/AuthContext';
 import {
   ServerTranslationJob,
   listServerJobs,
@@ -45,7 +44,6 @@ const STATUS_DOT: Record<string, string> = {
 };
 
 export function ProjectsView() {
-  const { user, authReady, signInWithGoogle } = useAuth();
   const [projects, setProjects] = useState<TranslationProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -200,10 +198,9 @@ export function ProjectsView() {
   }, [showModal]);
 
   useEffect(() => {
-    if (!authReady) return;
     fetchProjects();
     fetchJobs();
-  }, [authReady, user?.uid]);
+  }, []);
 
   useEffect(() => {
     const onSignedOut = () => {
@@ -217,12 +214,12 @@ export function ProjectsView() {
   // Poll only while at least one job is queued or actively processing
   const hasActiveJob = jobs.some((j) => j.status === 'queued' || j.status === 'processing');
   useEffect(() => {
-    if (!hasActiveJob || !authReady || !user) return;
+    if (!hasActiveJob) return;
     const timer = window.setInterval(() => {
       fetchJobs(true);
     }, 3500);
     return () => window.clearInterval(timer);
-  }, [hasActiveJob, authReady, user?.uid]);
+  }, [hasActiveJob]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,19 +286,9 @@ export function ProjectsView() {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-500 mt-0.5">
             <span>کتێب و بەڵگەنامە درێژەکانت لێرە ڕێک بخە و پێشکەوتنەکەیان بشۆپێنە.</span>
             <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1 text-xs">
-              <Cloud className={`w-3.5 h-3.5 shrink-0 ${user ? 'text-emerald-600' : 'text-slate-400'}`} />
-              {user ? (
-                <span className="text-emerald-700">هاوکاتکراو لەگەڵ هەور</span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => signInWithGoogle()}
-                  className="text-[#7F1D1D] font-medium hover:underline"
-                >
-                  پاشەکەوتی ناوخۆیی · چوونەژوورەوە
-                </button>
-              )}
+            <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+              <HardDrive className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <span>پاشەکەوتی ناوخۆیی</span>
             </span>
           </div>
         </div>

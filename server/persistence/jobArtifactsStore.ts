@@ -36,7 +36,7 @@ function resolveDefaultStoreMode(): JobsStoreMode {
   if (configured === "firestore" || configured === "file") {
     return configured;
   }
-  return process.env.NODE_ENV === "production" ? "firestore" : "file";
+  return "file";
 }
 
 function isFirestoreCredentialOrAvailabilityError(err: any): boolean {

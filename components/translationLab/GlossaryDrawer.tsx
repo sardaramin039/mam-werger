@@ -15,15 +15,12 @@ import {
   LockedTerm,
   addGlossaryTerm,
   saveGlossary,
-  upsertCloudGlossaryTerm,
-  deleteCloudGlossaryTerm,
 } from '../../services/glossaryService';
 import { downloadTextFile } from '../../services/mediaService';
 import {
   extractTermsFromSource,
   ExtractedTermSuggestion,
 } from '../../services/longFormJobClient';
-import { useAuth } from '../../contexts/AuthContext';
 
 interface GlossaryDrawerProps {
   terms: LockedTerm[];
@@ -44,7 +41,6 @@ export const GlossaryDrawer: React.FC<GlossaryDrawerProps> = ({
   sourceLang = 'Auto-Detect',
   targetLang = 'Kurdish (Sorani)',
 }) => {
-  const { user } = useAuth();
   const [source, setSource] = useState('');
   const [target, setTarget] = useState('');
   const [note, setNote] = useState('');
@@ -77,36 +73,20 @@ export const GlossaryDrawer: React.FC<GlossaryDrawerProps> = ({
   };
 
   const handleAcceptSuggestion = (sug: ExtractedTermSuggestion) => {
-    const cleanSource = sug.source.trim().toLowerCase();
-    const existed = terms.some((t) => t.source.toLowerCase() === cleanSource);
     const noteText = [sug.category, sug.note].filter(Boolean).join(' · ');
     const next = addGlossaryTerm(terms, sug.source, sug.target, noteText);
     onChange(next);
-    const saved = next.find((t) => t.source.toLowerCase() === cleanSource);
-    if (saved && user?.emailVerified) {
-      upsertCloudGlossaryTerm(saved, { exists: existed }).catch(() => {});
-    }
     setSuggestions((prev) => prev.filter((item) => item.source !== sug.source));
   };
 
   const handleAcceptAllSuggestions = () => {
     if (suggestions.length === 0) return;
     let next = [...terms];
-    const toSync: Array<{ term: LockedTerm; exists: boolean }> = [];
     for (const sug of suggestions) {
-      const cleanSource = sug.source.trim().toLowerCase();
-      const existed = next.some((t) => t.source.toLowerCase() === cleanSource);
       const noteText = [sug.category, sug.note].filter(Boolean).join(' · ');
       next = addGlossaryTerm(next, sug.source, sug.target, noteText);
-      const match = next.find((t) => t.source.toLowerCase() === cleanSource);
-      if (match) toSync.push({ term: match, exists: existed });
     }
     onChange(next);
-    if (user?.emailVerified && toSync.length > 0) {
-      Promise.all(
-        toSync.slice(0, 50).map(({ term, exists }) => upsertCloudGlossaryTerm(term, { exists }))
-      ).catch(() => {});
-    }
     onNotify?.(`${suggestions.length} زاراوە بە یەک کلیک قفڵ کران.`, 'success');
     setSuggestions([]);
   };
@@ -133,16 +113,8 @@ export const GlossaryDrawer: React.FC<GlossaryDrawerProps> = ({
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!source.trim() || !target.trim()) return;
-    const cleanSource = source.trim().toLowerCase();
-    const existed = terms.some((t) => t.source.toLowerCase() === cleanSource);
     const next = addGlossaryTerm(terms, source, target, note);
     onChange(next);
-    const saved = next.find((t) => t.source.toLowerCase() === cleanSource);
-    if (saved && user?.emailVerified) {
-      upsertCloudGlossaryTerm(saved, { exists: existed }).catch(() => {
-        onNotify?.('زاراوەکە بە ناوخۆیی پاشەکەوت کرا، بەڵام هاوکاتکردنی هەوری سەرکەوتوو نەبوو.', 'error');
-      });
-    }
     setSource('');
     setTarget('');
     setNote('');
@@ -153,19 +125,12 @@ export const GlossaryDrawer: React.FC<GlossaryDrawerProps> = ({
     const next = terms.map((t) => (t.id === id ? { ...t, enabled: !t.enabled } : t));
     saveGlossary(next);
     onChange(next);
-    const toggled = next.find((t) => t.id === id);
-    if (toggled && user?.emailVerified) {
-      upsertCloudGlossaryTerm(toggled, { exists: true }).catch(() => {});
-    }
   };
 
   const handleDelete = (id: string) => {
     const next = terms.filter((t) => t.id !== id);
     saveGlossary(next);
     onChange(next);
-    if (user?.emailVerified) {
-      deleteCloudGlossaryTerm(id).catch(() => {});
-    }
   };
 
   const handleExport = () => {
@@ -186,21 +151,13 @@ export const GlossaryDrawer: React.FC<GlossaryDrawerProps> = ({
       }
       let next = [...terms];
       let added = 0;
-      const toSync: LockedTerm[] = [];
       for (const entry of parsed) {
         if (typeof entry?.source === 'string' && typeof entry?.target === 'string') {
           next = addGlossaryTerm(next, entry.source, entry.target, entry.note);
-          const match = next.find(
-            (t) => t.source.toLowerCase() === entry.source.trim().toLowerCase()
-          );
-          if (match) toSync.push(match);
           added++;
         }
       }
       onChange(next);
-      if (user?.emailVerified && toSync.length > 0) {
-        Promise.all(toSync.slice(0, 50).map((t) => upsertCloudGlossaryTerm(t))).catch(() => {});
-      }
       onNotify?.(`${added} زاراوە هاوردە کرا.`, 'success');
     } catch {
       onNotify?.('نەتوانرا فایلی فەرهەنگۆک بخوێندرێتەوە.', 'error');

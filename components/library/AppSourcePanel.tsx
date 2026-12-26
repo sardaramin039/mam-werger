@@ -8,12 +8,10 @@ import {
   Check,
   Loader2,
   ArrowRight,
-  Lock,
   RefreshCw,
   X,
   FileText,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
 import { getFirebaseAuthHeaders } from '../../lib/authHeaders';
 import { copyTextToClipboard } from '../../lib/clipboard';
 import { exportCodebaseToPdf, CodePdfFile } from '../../lib/exportCodePdf';
@@ -45,7 +43,6 @@ function formatBytes(bytes: number): string {
 }
 
 export const AppSourcePanel: React.FC = () => {
-  const { user, authReady, signInWithGoogle } = useAuth();
   const [files, setFiles] = useState<SourceFileEntry[]>([]);
   const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [totalBytes, setTotalBytes] = useState(0);
@@ -84,7 +81,6 @@ export const AppSourcePanel: React.FC = () => {
   }, []);
 
   const loadFileList = async () => {
-    if (!user) return;
     setLoadingList(true);
     setError(null);
     try {
@@ -106,17 +102,8 @@ export const AppSourcePanel: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!authReady) return;
-    if (!user) {
-      setFiles([]);
-      setFolders([]);
-      setTotalBytes(0);
-      setSelectedPath(null);
-      setSelectedDetail(null);
-      return;
-    }
     loadFileList();
-  }, [authReady, user?.uid]);
+  }, []);
 
   const handleSelectFile = async (entry: SourceFileEntry) => {
     setSelectedPath(entry.path);
@@ -179,7 +166,7 @@ export const AppSourcePanel: React.FC = () => {
   };
 
   const handleExportBundlePdf = async (targetFolder: string) => {
-    if (!user || exportingPdf) return;
+    if (exportingPdf) return;
     setExportingPdf(true);
     setError(null);
     try {
@@ -225,38 +212,6 @@ export const AppSourcePanel: React.FC = () => {
       return f.path.toLowerCase().includes(q) || f.name.toLowerCase().includes(q);
     });
   }, [files, selectedFolder, searchQuery]);
-
-  if (!authReady) {
-    return (
-      <div className="flex items-center justify-center py-20 text-slate-500 text-sm gap-2 bg-white rounded-xl border border-slate-200">
-        <Loader2 className="w-5 h-5 animate-spin text-[#7F1D1D]" />
-        <span>چاوەڕوانی پشکنینی هەژمار...</span>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 p-10 flex flex-col items-center justify-center text-center gap-4">
-        <div className="w-12 h-12 rounded-xl bg-[#7F1D1D]/10 text-[#7F1D1D] flex items-center justify-center">
-          <Lock className="w-6 h-6" />
-        </div>
-        <div className="space-y-1 max-w-md">
-          <h3 className="text-base font-semibold text-slate-900">کۆد و فایلەکانی ئەپ</h3>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            بۆ بینین و داگرتنی فایل و کۆدەکانی ئەپەکە وەک PDF، تکایە سەرەتا بە ئەکاونتی Google بچۆ ژوورەوە.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => signInWithGoogle()}
-          className="px-4 py-2.5 rounded-lg bg-[#7F1D1D] text-white text-sm font-medium hover:bg-[#681616] transition-colors"
-        >
-          چوونەژوورەوە بە Google
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="flex-1 flex flex-col gap-3">

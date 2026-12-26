@@ -7,13 +7,9 @@ import {
   Library,
   History,
   BookOpenCheck,
-  LogIn,
-  LogOut,
-  Loader2,
-  Cloud,
+  HardDrive,
 } from 'lucide-react';
 import { TranslationMode } from '../types';
-import { useAuth } from '../contexts/AuthContext';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -67,8 +63,6 @@ export const Layout: React.FC<LayoutProps> = ({
   historyCount = 0,
 }) => {
   const meta = MODE_TITLES[currentMode];
-  const { user, authReady, signingIn, signInWithGoogle, signOutUser } = useAuth();
-  const userInitial = (user?.displayName || user?.email || 'U').trim().charAt(0).toUpperCase();
 
   return (
     <div className="flex h-[100dvh] bg-[#F8FAFC] text-[#0F172A] overflow-hidden" dir="rtl">
@@ -107,8 +101,8 @@ export const Layout: React.FC<LayoutProps> = ({
 
         <div className="p-4 border-t border-slate-200 shrink-0 space-y-2">
           <div className="flex items-center gap-1.5 text-xs text-slate-600">
-            <Cloud className={`w-3.5 h-3.5 shrink-0 ${user ? 'text-emerald-600' : 'text-slate-400'}`} />
-            <span>{user ? 'هاوکاتکردنی هەوری چالاکە' : 'پاشەکەوتی ناوخۆیی'}</span>
+            <HardDrive className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+            <span>پاشەکەوتی ناوخۆیی</span>
           </div>
           <p className="text-[11px] text-slate-400 leading-relaxed">
             وەرگێڕانی ئەکادیمی بە پاراستنی ژمارە، سەرچاوە و کات‌ژمار.
@@ -152,57 +146,6 @@ export const Layout: React.FC<LayoutProps> = ({
                   </span>
                 )}
               </button>
-            )}
-            {authReady && (
-              user ? (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div
-                    className="flex items-center gap-2 pl-1 pr-2 py-1 border border-slate-200 bg-white rounded-lg min-h-[40px]"
-                    title={user.displayName || user.email || ''}
-                  >
-                    {user.photoURL ? (
-                      <img
-                        src={user.photoURL}
-                        alt=""
-                        className="w-6 h-6 rounded-full object-cover shrink-0"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="w-6 h-6 rounded-full bg-[#7F1D1D] text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                        {userInitial}
-                      </div>
-                    )}
-                    <span className="hidden sm:inline text-xs font-medium text-slate-800 max-w-[110px] truncate">
-                      {user.displayName || user.email?.split('@')[0]}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => signOutUser()}
-                      className="p-1.5 text-slate-500 hover:text-[#7F1D1D] hover:bg-slate-100 rounded-md transition-colors"
-                      aria-label="چوونەدەرەوە"
-                      title="چوونەدەرەوە"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => signInWithGoogle()}
-                  disabled={signingIn}
-                  aria-label="چوونەژوورەوە بە Google"
-                  title="چوونەژوورەوە بە Google"
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-[#7F1D1D] bg-white border border-[#7F1D1D]/30 rounded-lg hover:bg-[#7F1D1D]/5 transition-colors whitespace-nowrap shrink-0 min-h-[40px] disabled:opacity-60"
-                >
-                  {signingIn ? (
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  ) : (
-                    <LogIn className="w-4 h-4 shrink-0" />
-                  )}
-                  <span className="hidden sm:inline">چوونەژوورەوە</span>
-                </button>
-              )
             )}
           </div>
         </header>

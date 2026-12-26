@@ -11,11 +11,9 @@ import {
   ChevronRight,
   Lock,
   ShieldAlert,
-  LogIn,
   Download,
   Trash2,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
 import {
   ArchiveSearchItem,
   ArchiveItemDetails,
@@ -38,7 +36,6 @@ import {
 import {
   loadGlossary,
   addGlossaryTerm,
-  upsertCloudGlossaryTerm,
 } from '../../services/glossaryService';
 import { sanitizeExternalUrl } from '../../lib/liveIntegrity';
 
@@ -71,7 +68,6 @@ interface EditableCandidate {
 }
 
 export const ArchiveDictionaryPanel: React.FC = () => {
-  const { user, authReady, signInWithGoogle } = useAuth();
   const [activeTab, setActiveTab] = useState<PanelTab>('archive');
   const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'error' | 'info' } | null>(null);
 
@@ -131,7 +127,6 @@ export const ArchiveDictionaryPanel: React.FC = () => {
 
   const runArchiveSearch = useCallback(
     async (q: string, page: number) => {
-      if (!user) return;
       setArchiveLoading(true);
       setArchiveError(null);
       try {
@@ -146,12 +141,11 @@ export const ArchiveDictionaryPanel: React.FC = () => {
         setArchiveLoading(false);
       }
     },
-    [user]
+    []
   );
 
   const loadBuiltin = useCallback(
     async (q: string, domain: string) => {
-      if (!user) return;
       setBuiltinLoading(true);
       try {
         const [statsRes, entriesRes] = await Promise.all([
@@ -166,17 +160,16 @@ export const ArchiveDictionaryPanel: React.FC = () => {
         setBuiltinLoading(false);
       }
     },
-    [user, builtinStats]
+    [builtinStats]
   );
 
   useEffect(() => {
-    if (!authReady || !user) return;
     if (activeTab === 'archive' && archiveItems.length === 0 && !archiveLoading) {
       runArchiveSearch(archiveQuery, 1);
     } else if (activeTab === 'builtin' && builtinEntries.length === 0 && !builtinLoading) {
       loadBuiltin(builtinQuery, builtinDomain);
     }
-  }, [authReady, user, activeTab]);
+  }, [activeTab]);
 
   const handleOpenItem = async (id: string) => {
     setSelectedId(id);
@@ -279,68 +272,23 @@ export const ArchiveDictionaryPanel: React.FC = () => {
     }
 
     let next = loadGlossary();
-    const toSync = [];
     for (const entry of chosen) {
       const note = extractFileName ? `Archive.org: ${selectedId} / ${extractFileName}` : 'Archive.org';
       next = addGlossaryTerm(next, entry.source, entry.target, note);
-      const saved = next.find((t) => t.source.toLowerCase() === entry.source.trim().toLowerCase());
-      if (saved) toSync.push(saved);
     }
 
-    if (user?.emailVerified && toSync.length > 0) {
-      await Promise.all(toSync.slice(0, 50).map((t) => upsertCloudGlossaryTerm(t).catch(() => {})));
-    }
     window.dispatchEvent(new Event('mam-werger:glossary-synced'));
     showNotice(`${chosen.length} زاراوە لە فەرهەنگۆکی قفڵکراودا پاشەکەوت کران.`, 'success');
   };
 
   const handleLockBuiltinEntry = async (entry: BuiltinDictionaryEntry) => {
     const note = entry.note ? `${entry.domain} · ${entry.note}` : entry.domain;
-    const next = addGlossaryTerm(loadGlossary(), entry.source, entry.target, note);
-    const saved = next.find((t) => t.source.toLowerCase() === entry.source.trim().toLowerCase());
-    if (saved && user?.emailVerified) {
-      await upsertCloudGlossaryTerm(saved).catch(() => {});
-    }
+    addGlossaryTerm(loadGlossary(), entry.source, entry.target, note);
     window.dispatchEvent(new Event('mam-werger:glossary-synced'));
     showNotice(`«${entry.source}» لە فەرهەنگۆکدا قفڵ کرا.`, 'success');
   };
 
   const selectedCount = candidates.filter((c) => c.selected).length;
-
-  if (!authReady) {
-    return (
-      <div className="flex items-center justify-center py-20 text-slate-500 text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-[#7F1D1D]" />
-        <span>بارکردن...</span>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 p-8 sm:p-12 text-center space-y-4">
-        <div className="w-12 h-12 rounded-xl bg-[#7F1D1D]/10 text-[#7F1D1D] flex items-center justify-center mx-auto">
-          <BookOpen className="w-6 h-6" />
-        </div>
-        <div className="max-w-md mx-auto space-y-2">
-          <h3 className="text-base font-semibold text-slate-900">
-            گەڕان لە فەرهەنگە کوردییەکان و ئارکایڤی ئینتەرنێت
-          </h3>
-          <p className="text-sm text-slate-500 leading-relaxed">
-            بۆ گەڕان لە کۆگای فەرهەنگەکانی Archive.org، پشکنینی کوالێتیی OCR، و پاشەکەوتکردنی زاراوەکان لە فەرهەنگۆکی تایبەتتدا، تکایە بچۆ ژوورەوە.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => signInWithGoogle()}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#7F1D1D] hover:bg-[#681616] text-white text-sm font-medium rounded-lg transition-colors"
-        >
-          <LogIn className="w-4 h-4" />
-          <span>چوونەژوورەوە بە Google</span>
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-4">

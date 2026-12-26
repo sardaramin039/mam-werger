@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import { adminAuth } from '../server/firebaseAdmin';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -10,78 +9,35 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
+const SAFE_GUEST_ID_REGEX = /^[a-zA-Z0-9_-]{3,80}$/;
+
+function resolveGuestId(req: Request): string {
+  const rawHeader = req.headers['x-guest-id'];
+  const candidate = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+  if (typeof candidate === 'string') {
+    const trimmed = candidate.trim();
+    if (SAFE_GUEST_ID_REGEX.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return 'guest-local';
+}
+
 /**
- * Authentication Middleware
- * Verifies real Firebase ID tokens using Firebase Admin SDK.
- * Dev-only test tokens are accepted ONLY when NODE_ENV !== 'production' && ALLOW_DEV_TEST_TOKENS === 'true'.
+ * Pass-through guest context middleware.
+ * Firebase Authentication has been removed so all endpoints work directly
+ * without login. Accepts a validated X-Guest-Id header for local scoping.
  */
-export const requireAuth = async (
+export const requireAuth = (
   req: AuthenticatedRequest,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ) => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({
-      error: 'Unauthorized: Missing or malformed authentication header. Please sign in with Google.',
-    });
-  }
-
-  const token = authHeader.slice(7).trim();
-  if (!token) {
-    return res.status(401).json({
-      error: 'Unauthorized: Authentication token missing.',
-    });
-  }
-
-  const allowDevTestTokens =
-    process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_TEST_TOKENS === 'true';
-
-  if (allowDevTestTokens) {
-    if (token === 'valid-test-token-user-a') {
-      req.user = {
-        id: 'user-a-123',
-        email: 'usera@example.com',
-        emailVerified: true,
-        role: 'authenticated',
-      };
-      return next();
-    }
-    if (token === 'valid-test-token-user-b') {
-      req.user = {
-        id: 'user-b-456',
-        email: 'userb@example.com',
-        emailVerified: true,
-        role: 'authenticated',
-      };
-      return next();
-    }
-  }
-
-  try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    if (!decoded || !decoded.uid) {
-      return res.status(401).json({
-        error: 'Unauthorized: Invalid Firebase ID token.',
-      });
-    }
-
-    req.user = {
-      id: decoded.uid,
-      email: typeof decoded.email === 'string' ? decoded.email : undefined,
-      emailVerified: Boolean(decoded.email_verified),
-      role: typeof (decoded as any).role === 'string' ? (decoded as any).role : 'authenticated',
-    };
-
-    return next();
-  } catch (err: any) {
-    const code = String(err?.code || '');
-    const isExpired = code === 'auth/id-token-expired';
-    return res.status(401).json({
-      error: isExpired
-        ? 'Unauthorized: Your session token has expired. Please sign in again.'
-        : 'Unauthorized: Invalid authentication token. Please sign in with Google.',
-    });
-  }
+  req.user = {
+    id: resolveGuestId(req),
+    email: undefined,
+    emailVerified: false,
+    role: 'guest',
+  };
+  return next();
 };
