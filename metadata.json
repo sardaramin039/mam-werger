@@ -1,0 +1,11 @@
+{
+  "name": "Mam Wergêr",
+  "description": "A Harvard-standard comparative linguistics interface for high-fidelity translation across English, Kurdish (Sorani), Arabic, and Persian, utilizing advanced multimodal AI.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

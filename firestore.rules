@@ -1,0 +1,324 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(data) {
+      return isVerifiedUser() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalUrl(data, field) {
+      return !(field in data)
+        || (data[field] is string
+            && data[field].size() <= 2048
+            && data[field].matches('^https://.*'));
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data)
+        || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOwnedProject(projectId) {
+      return isValidId(projectId)
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // ---------- Validation Blueprints (Synced with firebase-blueprint.json) ----------
+
+    function isValidTranslation(data) {
+      return isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.source_content is string && data.source_content.size() >= 1 && data.source_content.size() <= 500000
+        && data.translated_content is string && data.translated_content.size() <= 500000
+        && data.source_lang is string && data.source_lang.size() >= 1 && data.source_lang.size() <= 80
+        && data.target_lang is string && data.target_lang.size() >= 1 && data.target_lang.size() <= 80
+        && data.input_type is string && data.input_type in ['text', 'file', 'link', 'live', 'audio', 'video']
+        && isValidOptionalUrl(data, 'file_url')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && isValidOptionalString(data, 'description', 2000)
+        && data.sourceLanguage is string && data.sourceLanguage.size() >= 1 && data.sourceLanguage.size() <= 80
+        && data.targetLanguage is string && data.targetLanguage.size() >= 1 && data.targetLanguage.size() <= 80
+        && (!( 'domain' in data ) || (data.domain is string && data.domain in ['academic', 'religious', 'legal', 'literary', 'general']))
+        && data.status is string && data.status in ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'FAILED']
+        && data.totalSegments is number && data.totalSegments >= 0 && data.totalSegments <= 1000000
+        && data.completedSegments is number && data.completedSegments >= 0 && data.completedSegments <= data.totalSegments
+        && data.failedSegments is number && data.failedSegments >= 0 && data.failedSegments <= data.totalSegments
+        && isValidOptionalNumber(data, 'qualityScore', 0, 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGlossaryEntry(data) {
+      return isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && (!( 'projectId' in data ) || isValidId(data.projectId))
+        && data.sourceTerm is string && data.sourceTerm.size() >= 1 && data.sourceTerm.size() <= 300
+        && data.targetTerm is string && data.targetTerm.size() >= 1 && data.targetTerm.size() <= 300
+        && isValidOptionalString(data, 'context', 1000)
+        && data.enabled is bool
+        && data.status is string && data.status in ['PROPOSED', 'APPROVED', 'LOCKED', 'REJECTED']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJob(data) {
+      return isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && isValidId(data.projectId)
+        && data.type is string && data.type in ['DOCUMENT_INGESTION', 'TRANSLATION', 'QA_CHECK', 'EXPORT']
+        && data.status is string && data.status in ['QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED']
+        && data.priority is number && data.priority >= 0 && data.priority <= 100
+        && isValidOptionalString(data, 'error', 2000)
+        && data.retryCount is number && data.retryCount >= 0 && data.retryCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSegment(data) {
+      return isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && isValidId(data.projectId)
+        && isValidId(data.jobId)
+        && data.sequence is number && data.sequence >= 0 && data.sequence <= 1000000
+        && data.sourceText is string && data.sourceText.size() >= 1 && data.sourceText.size() <= 50000
+        && isValidOptionalString(data, 'translatedText', 50000)
+        && data.status is string && data.status in ['PENDING', 'TRANSLATED', 'QA_FAILED', 'VERIFIED', 'NEEDS_REVIEW']
+        && isValidOptionalNumber(data, 'confidenceScore', 0, 1)
+        && isValidOptionalString(data, 'modelUsed', 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Connectivity Check (Read-Only Single Doc) ----------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------- /translations (Cloud Library) ----------
+    match /translations/{translationId} {
+      allow get: if isVerifiedUser()
+        && isValidId(translationId)
+        && isOwner(existing());
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(translationId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'source_content', 'translated_content', 'source_lang', 'target_lang', 'input_type', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'source_content', 'translated_content', 'source_lang', 'target_lang', 'input_type', 'file_url', 'createdAt', 'updatedAt'])
+        && incoming().id == translationId
+        && isValidTranslation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(translationId)
+        && isValidTranslation(incoming())
+        && isOwner(existing())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['translated_content', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(translationId)
+        && isOwner(existing());
+    }
+
+    // ---------- /projects (Long-Form Translation Projects) ----------
+    match /projects/{projectId} {
+      allow get: if isVerifiedUser()
+        && isValidId(projectId)
+        && isOwner(existing());
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'name', 'sourceLanguage', 'targetLanguage', 'status', 'totalSegments', 'completedSegments', 'failedSegments', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'name', 'description', 'sourceLanguage', 'targetLanguage', 'domain', 'status', 'totalSegments', 'completedSegments', 'failedSegments', 'qualityScore', 'createdAt', 'updatedAt'])
+        && incoming().id == projectId
+        && isValidProject(incoming())
+        && incoming().status == 'PENDING'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && isOwner(existing())
+        && existing().status != 'COMPLETED'
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update project details
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'domain', 'updatedAt']) ||
+          // Action: Update progress / status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'totalSegments', 'completedSegments', 'failedSegments', 'qualityScore', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(projectId)
+        && isOwner(existing());
+    }
+
+    // ---------- /glossary (Locked Terminology) ----------
+    match /glossary/{termId} {
+      allow get: if isVerifiedUser()
+        && isValidId(termId)
+        && isOwner(existing());
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(termId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'sourceTerm', 'targetTerm', 'enabled', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'projectId', 'sourceTerm', 'targetTerm', 'context', 'enabled', 'status', 'createdAt', 'updatedAt'])
+        && incoming().id == termId
+        && isValidGlossaryEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!( 'projectId' in incoming() ) || isOwnedProject(incoming().projectId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(termId)
+        && isValidGlossaryEntry(incoming())
+        && isOwner(existing())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sourceTerm', 'targetTerm', 'context', 'enabled', 'status', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(termId)
+        && isOwner(existing());
+    }
+
+    // ---------- /jobs (Project Processing Jobs) ----------
+    match /jobs/{jobId} {
+      allow get: if isVerifiedUser()
+        && isValidId(jobId)
+        && isOwner(existing());
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(jobId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'projectId', 'type', 'status', 'priority', 'retryCount', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'projectId', 'type', 'status', 'priority', 'error', 'retryCount', 'createdAt', 'updatedAt'])
+        && incoming().id == jobId
+        && isValidJob(incoming())
+        && incoming().status == 'QUEUED'
+        && incoming().retryCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnedProject(incoming().projectId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && isOwner(existing())
+        && existing().status != 'COMPLETED'
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().projectId == existing().projectId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'error', 'retryCount', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(jobId)
+        && isOwner(existing());
+    }
+
+    // ---------- /segments (Project Translation Segments) ----------
+    match /segments/{segmentId} {
+      allow get: if isVerifiedUser()
+        && isValidId(segmentId)
+        && isOwner(existing());
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(segmentId)
+        && incoming().keys().hasAll(['id', 'ownerId', 'projectId', 'jobId', 'sequence', 'sourceText', 'status', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'ownerId', 'projectId', 'jobId', 'sequence', 'sourceText', 'translatedText', 'status', 'confidenceScore', 'modelUsed', 'createdAt', 'updatedAt'])
+        && incoming().id == segmentId
+        && isValidSegment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnedProject(incoming().projectId);
+
+      allow update: if isVerifiedUser()
+        && isValidId(segmentId)
+        && isValidSegment(incoming())
+        && isOwner(existing())
+        && existing().status != 'VERIFIED'
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().projectId == existing().projectId
+        && incoming().jobId == existing().jobId
+        && incoming().sequence == existing().sequence
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['translatedText', 'status', 'confidenceScore', 'modelUsed', 'updatedAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(segmentId)
+        && isOwner(existing());
+    }
+  }
+}

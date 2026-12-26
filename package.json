@@ -1,0 +1,103 @@
+{
+  "name": "mam-wergêr---academic-translation-suite",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "test:unit": "vitest run test/p1-refactor.test.ts test/p2-jobs-repository.test.ts test/p212-kurdish.test.ts test/p223-provider-fallback.test.ts test/p3-api-smoke.test.ts test/poetic-translator.test.ts test/media-pipeline.test.ts test/phase1-security-hardening.test.ts test/phase2-ai-quality.test.ts test/phase3-worker-and-export.test.ts test/translation-quality-eval.test.ts test/e2e-longform-readiness.test.ts test/archive-dictionary.test.ts test/auto-model-optimizer.test.ts",
+    "test:ci": "npm run lint && npm run test:unit && npm run test:security && npm run build",
+    "test:security": "tsx test/security.test.ts",
+    "test:master": "tsx test/masterSuite.test.ts",
+    "test:longform": "tsx test/longFormSuite.test.ts",
+    "test:industrial": "tsx test/longFormTranslation.test.ts && tsx test/recovery.test.ts && tsx test/stress.test.ts && tsx test/videoLongForm.test.ts && tsx test/globalQA.test.ts",
+    "test:p201-p220": "tsx test/industrialLongForm.master.test.ts",
+    "test:synthetic": "tsx test/p201-baseline.test.ts && tsx test/p202-canonical.test.ts && tsx test/p203-ingestion.test.ts && tsx test/p204-chunking.test.ts && tsx test/p205-context.test.ts && tsx test/p206-jobs.test.ts && tsx test/p207-idempotency.test.ts && tsx test/p208-recovery.test.ts && tsx test/p209-memory.test.ts && tsx test/p210-backpressure.test.ts && tsx test/p211-provider-router.test.ts && vitest run test/p212-kurdish.test.ts && tsx test/p213-terminology.test.ts && tsx test/p214-tm.test.ts && tsx test/p215-integrity.test.ts && tsx test/p216-entities.test.ts && tsx test/p217-global-qa.test.ts && tsx test/p218-video.test.ts && tsx test/p219-subtitle.test.ts && tsx test/p220-final-export.test.ts && tsx test/p221-agents.test.ts && tsx test/p222-long-form.test.ts && vitest run test/p223-provider-fallback.test.ts && tsx test/p224-agent-metrics.test.ts && tsx test/p225-human-escalation.test.ts && tsx test/p226-pipeline-metrics.test.ts && tsx test/p227-agent-failure-handling.test.ts",
+    "test:integration": "tsx test/masterSuite.test.ts && tsx test/longFormSuite.test.ts",
+    "test:doc-structure": "tsx test/documentStructure.test.ts",
+    "test:real-world": "tsx test/realWorldSuite.test.ts",
+    "test:long-form": "tsx test/industrialLongForm.master.test.ts",
+    "test:video": "tsx test/videoLongForm.test.ts",
+    "test:recovery": "tsx test/recovery.test.ts",
+    "test:qa": "tsx test/globalQA.test.ts",
+    "test": "npm run test:real-world && npm run test:security && npm run test:synthetic && npm run test:integration && npm run test:industrial"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "4",
+    "cors": "^2.8.6",
+    "docx": "^9.6.1",
+    "express": "^5.2.1",
+    "file-saver": "^2.0.5",
+    "firebase": "^12.17.1",
+    "firebase-admin": "^14.7.0",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.562.0",
+    "mammoth": "^1.12.0",
+    "pdfjs-dist": "6.5.438",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-markdown": "^10.1.0",
+    "tailwindcss": "4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/file-saver": "^2.0.7",
+    "@types/node": "^22.14.0",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@vitejs/plugin-react": "^5.0.0",
+    "esbuild": "0.28.2",
+    "eslint": "^10.17.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2",
+    "vite": "6.4.6",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@babel/core": {
+      ".": "^7.29.21",
+      "semver": "^6.3.2"
+    },
+    "@grpc/grpc-js": "^1.14.7",
+    "@protobufjs/utf8": "^1.1.2",
+    "@xmldom/xmldom": "^0.8.15",
+    "baseline-browser-mapping": "^2.11.46",
+    "body-parser": "^2.4.0",
+    "browserslist": "^4.30.0",
+    "picomatch": "^4.0.7",
+    "postcss": "^8.5.35",
+    "protobufjs": "^7.6.6",
+    "proxy-addr": "^2.0.8",
+    "qs": "^6.17.2",
+    "re2js": "^2.11.0",
+    "source-map-js": "^1.3.0",
+    "websocket-driver": "^0.8.3",
+    "ws": "^8.23.4",
+    "docx": {
+      "nanoid": "^5.1.16"
+    },
+    "jsonwebtoken": {
+      "semver": "^7.8.6"
+    },
+    "@typescript-eslint/rule-tester": {
+      "semver": "^7.8.6"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "semver": "^7.8.6"
+    },
+    "@babel/helper-compilation-targets": {
+      "semver": "^6.3.2"
+    },
+    "tsx": {
+      "esbuild": "^0.28.2"
+    }
+  }
+}

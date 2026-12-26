@@ -1,0 +1,55 @@
+{
+  "version": "1.0.0",
+  "languagePair": "en-ku-sorani",
+  "domain": "academic",
+  "terms": [
+    {
+      "source": "artificial intelligence",
+      "target": "زیرەکی دەستکرد",
+      "forbidden": ["زیرەکی دەستکردییەکان"],
+      "note": "لە دەقی ئەکادیمیدا هەموو جار بە هەمان شێوە بەکاربهێنە."
+    },
+    {
+      "source": "machine learning",
+      "target": "فێربوونی ئامێر",
+      "forbidden": [],
+      "note": "لەگەڵ artificial intelligence تێکەڵی مەکە."
+    },
+    {
+      "source": "dataset",
+      "target": "کۆمەڵەداتا",
+      "forbidden": ["کۆمەڵە داتا", "داتاسێت"],
+      "note": "یەک وشە بنووسە."
+    },
+    {
+      "source": "translation memory",
+      "target": "بیرگەی وەرگێڕان",
+      "forbidden": [],
+      "note": "بۆ سیستەمی translation memory بەکاربهێنە."
+    },
+    {
+      "source": "human review",
+      "target": "پشکنینی مرۆیی",
+      "forbidden": [],
+      "note": "بۆ segment ـە دڵنیانەبووەکان."
+    },
+    {
+      "source": "citation",
+      "target": "سەرچاوەدان",
+      "forbidden": [],
+      "note": "ژمارەی citation و DOI مەگۆڕە."
+    },
+    {
+      "source": "accuracy",
+      "target": "وردی",
+      "forbidden": [],
+      "note": "لە ڕاپۆرتی QA ـدا بەکاربهێنە."
+    },
+    {
+      "source": "confidence score",
+      "target": "نمرەی دڵنیایی",
+      "forbidden": [],
+      "note": "بۆ بڕیاردانی human review."
+    }
+  ]
+}

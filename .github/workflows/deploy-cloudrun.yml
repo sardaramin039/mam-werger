@@ -1,0 +1,68 @@
+name: Deploy to Cloud Run
+
+# Manual deployment workflow using Workload Identity Federation (no static service account JSON keys).
+#
+# Required GitHub Repository Secrets:
+#   - GCP_WORKLOAD_IDENTITY_PROVIDER  (projects/<num>/locations/global/workloadIdentityPools/<pool>/providers/<provider>)
+#   - GCP_SERVICE_ACCOUNT             (deployer-sa@<project-id>.iam.gserviceaccount.com)
+#
+# Required Cloud Run Runtime Environment Variables / Secrets (configured once in Cloud Run):
+#   - NODE_ENV=production
+#   - JOBS_STORE=firestore
+#   - ALLOWED_ORIGINS=https://<your-service-domain>
+#   - GEMINI_API_KEYS                 (mounted from Google Cloud Secret Manager)
+#   - Optional: ENFORCE_DAILY_COST_LIMIT=false, FIREBASE_DATABASE_ID, model override env vars
+#
+# Cloud Run Service Account IAM Roles:
+#   - roles/datastore.user (access to named Firestore DB for server_jobs & translation_checkpoints)
+#   - roles/secretmanager.secretAccessor (read GEMINI_API_KEYS from Secret Manager)
+
+on:
+  workflow_dispatch:
+    inputs:
+      service_name:
+        description: "Cloud Run service name"
+        required: false
+        default: "mam-werger"
+        type: string
+      region:
+        description: "GCP region for Cloud Run"
+        required: false
+        default: "europe-west2"
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy Cloud Run Service
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Deploy to Cloud Run from Dockerfile
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: ${{ inputs.service_name || 'mam-werger' }}
+          region: ${{ inputs.region || 'europe-west2' }}
+          source: .
+          env_vars_update_strategy: merge
+          env_vars: |
+            NODE_ENV=production
+            JOBS_STORE=firestore
+          # Production uses Firestore chunked artifacts + transactional queue leasing; keep max-instances=1 until live IAM & multi-instance E2E are verified.
+          flags: "--allow-unauthenticated --port=8080 --timeout=300 --max-instances=1"
+
+      - name: Show deployed service URL
+        run: echo "Deployed URL: ${{ steps.deploy.outputs.url }}"

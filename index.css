@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Arabic", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Noto Naskh Arabic", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select {
+    cursor: pointer;
+  }
+}
+
+.kurdish-font {
+  font-family: "Noto Sans Arabic", "Plus Jakarta Sans", sans-serif;
+}
+
+.serif-font {
+  font-family: "Noto Naskh Arabic", Georgia, serif;
+}
+
+.reading-prose {
+  font-family: "Noto Naskh Arabic", "Plus Jakarta Sans", serif;
+  line-height: 1.95;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth fade-in without layout shift */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Markdown output styling — clean hairline dividers, no thick left/right accent bars */
+.markdown-body {
+  font-family: "Noto Naskh Arabic", "Plus Jakarta Sans", serif;
+  line-height: 1.9;
+  color: #1e293b;
+}
+
+.markdown-body h1 {
+  @apply text-xl font-bold mb-3 mt-5 text-slate-900;
+}
+
+.markdown-body h2 {
+  @apply text-lg font-semibold mb-2.5 mt-4 text-slate-900;
+}
+
+.markdown-body h3 {
+  @apply text-base font-semibold mb-2 mt-4 text-slate-800;
+}
+
+.markdown-body p {
+  @apply mb-3.5;
+}
+
+.markdown-body ul {
+  @apply list-disc list-inside mb-3.5 space-y-1;
+}
+
+.markdown-body ol {
+  @apply list-decimal list-inside mb-3.5 space-y-1;
+}
+
+.markdown-body blockquote {
+  @apply border border-slate-200 bg-slate-50 rounded-lg px-4 py-3 my-4 text-slate-700;
+}
+
+.markdown-body code {
+  @apply bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded font-mono text-xs text-slate-800;
+}
+
+.markdown-body pre {
+  @apply bg-slate-900 text-slate-100 p-4 rounded-lg overflow-x-auto my-4 text-xs font-mono;
+}
+
+.markdown-body table {
+  @apply w-full border-collapse my-4 text-sm;
+}
+
+.markdown-body th,
+.markdown-body td {
+  @apply border border-slate-200 px-3 py-2 text-start;
+}
+
+.markdown-body th {
+  @apply bg-slate-50 font-semibold text-slate-800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in {
+    animation: none;
+  }
+}

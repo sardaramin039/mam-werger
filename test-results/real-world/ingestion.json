@@ -1,0 +1,9 @@
+{
+  "testType": "REAL_WORLD",
+  "status": "PASS",
+  "timestamp": "2026-12-25T18:30:01.256Z",
+  "documentId": "doc_1798223401255_7x282",
+  "pagesIngested": 73,
+  "characterCount": 8649,
+  "hasPhysicalVsPrintedMapping": true
+}

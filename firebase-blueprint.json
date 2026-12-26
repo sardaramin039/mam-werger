@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "Translation": {
+      "title": "Translation Item",
+      "description": "Represents a user-owned saved translation record in the cloud library",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source_content": { "type": "string", "maxLength": 500000 },
+        "translated_content": { "type": "string", "maxLength": 500000 },
+        "source_lang": { "type": "string", "maxLength": 80 },
+        "target_lang": { "type": "string", "maxLength": 80 },
+        "input_type": { "type": "string", "maxLength": 50, "enum": ["text", "file", "link", "live", "audio", "video"] },
+        "file_url": { "type": "string", "maxLength": 2048 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "source_content", "translated_content", "source_lang", "target_lang", "input_type", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Translation Project",
+      "description": "Represents a long-form academic or book translation project owned by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "sourceLanguage": { "type": "string", "maxLength": 80 },
+        "targetLanguage": { "type": "string", "maxLength": 80 },
+        "domain": { "type": "string", "maxLength": 40, "enum": ["academic", "religious", "legal", "literary", "general"] },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED", "FAILED"] },
+        "totalSegments": { "type": "number" },
+        "completedSegments": { "type": "number" },
+        "failedSegments": { "type": "number" },
+        "qualityScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "sourceLanguage", "targetLanguage", "status", "totalSegments", "completedSegments", "failedSegments", "createdAt", "updatedAt"]
+    },
+    "GlossaryEntry": {
+      "title": "Glossary Term",
+      "description": "Represents a locked terminology pair owned by a user (personal or scoped to a project)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceTerm": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "targetTerm": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "context": { "type": "string", "maxLength": 1000 },
+        "enabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PROPOSED", "APPROVED", "LOCKED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "sourceTerm", "targetTerm", "enabled", "status", "createdAt", "updatedAt"]
+    },
+    "Job": {
+      "title": "Job Queue Item",
+      "description": "Represents a processing job associated with a user-owned translation project",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["DOCUMENT_INGESTION", "TRANSLATION", "QA_CHECK", "EXPORT"] },
+        "status": { "type": "string", "enum": ["QUEUED", "PROCESSING", "COMPLETED", "FAILED"] },
+        "priority": { "type": "number" },
+        "error": { "type": "string", "maxLength": 2000 },
+        "retryCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "projectId", "type", "status", "priority", "retryCount", "createdAt", "updatedAt"]
+    },
+    "Segment": {
+      "title": "Translation Segment",
+      "description": "Represents an atomic source-target segment belonging to a user-owned project",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sequence": { "type": "number" },
+        "sourceText": { "type": "string", "maxLength": 50000 },
+        "translatedText": { "type": "string", "maxLength": 50000 },
+        "status": { "type": "string", "enum": ["PENDING", "TRANSLATED", "QA_FAILED", "VERIFIED", "NEEDS_REVIEW"] },
+        "confidenceScore": { "type": "number" },
+        "modelUsed": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "projectId", "jobId", "sequence", "sourceText", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/translations/{translationId}": {
+      "schema": { "$ref": "#/entities/Translation" },
+      "description": "User-owned saved translation records for cloud library sync"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned long-form translation projects"
+    },
+    "/glossary/{termId}": {
+      "schema": { "$ref": "#/entities/GlossaryEntry" },
+      "description": "User-owned locked terminology entries (personal or project-scoped)"
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/Job" },
+      "description": "User-owned processing jobs scoped to a project"
+    },
+    "/segments/{segmentId}": {
+      "schema": { "$ref": "#/entities/Segment" },
+      "description": "User-owned translation segments scoped to a project"
+    }
+  }
+}
