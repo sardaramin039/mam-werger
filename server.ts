@@ -10,6 +10,7 @@ import { archiveRoutes } from "./server/routes/archiveRoutes";
 import { translateRoutes } from "./server/routes/translateRoutes";
 import { mediaRoutes } from "./server/routes/mediaRoutes";
 import { jobsRoutes } from "./server/routes/jobsRoutes";
+import { sourceFilesRoutes } from "./server/routes/sourceFilesRoutes";
 import { jobWorker } from "./server/jobWorker";
 import { startWeeklyModelOptimizer, stopWeeklyModelOptimizer } from "./server/autoModelOptimizer";
 import { getFirebaseAdminConfigSummary } from "./server/firebaseAdmin";
@@ -100,6 +101,7 @@ async function startServer() {
   app.use("/api", translateRoutes);
   app.use("/api", mediaRoutes);
   app.use("/api", jobsRoutes);
+  app.use("/api", sourceFilesRoutes);
 
   // JSON 404 handler for unknown /api/* routes (before static/SPA fallback)
   app.use("/api", (_req, res) => {

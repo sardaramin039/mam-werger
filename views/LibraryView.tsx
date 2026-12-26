@@ -17,6 +17,7 @@ import {
   Download,
   ExternalLink,
   CheckCheck,
+  FileCode2,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,6 +30,12 @@ import { KurdishLanguageEngine } from '../services/kurdishEngine';
 const ArchiveDictionaryPanel = lazy(() =>
   import('../components/dictionary/ArchiveDictionaryPanel').then((m) => ({
     default: m.ArchiveDictionaryPanel,
+  }))
+);
+
+const AppSourcePanel = lazy(() =>
+  import('../components/library/AppSourcePanel').then((m) => ({
+    default: m.AppSourcePanel,
   }))
 );
 
@@ -63,7 +70,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
   const [selectedItem, setSelectedItem] = useState<LibraryItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<'archive' | 'dictionaries'>('archive');
+  const [activeSection, setActiveSection] = useState<'archive' | 'dictionaries' | 'source'>('archive');
   const loadSeqRef = useRef(0);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -148,7 +155,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
 
   return (
     <div className="flex-1 flex flex-col gap-4">
-      <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1.5 w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1.5 w-fit max-w-full">
         <button
           type="button"
           onClick={() => setActiveSection('archive')}
@@ -171,6 +178,19 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
         >
           فەرهەنگە کوردییەکان (Archive.org)
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('source')}
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+            activeSection === 'source'
+              ? 'bg-[#7F1D1D] text-white'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+          title="بینینی فایل و کۆدەکانی ئەپ و داگرتن وەک PDF"
+        >
+          <FileCode2 className="w-4 h-4 shrink-0" />
+          <span>کۆد و فایلەکانی ئەپ (PDF)</span>
+        </button>
       </div>
 
       {activeSection === 'dictionaries' ? (
@@ -183,6 +203,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenInLab }) => {
           }
         >
           <ArchiveDictionaryPanel />
+        </Suspense>
+      ) : activeSection === 'source' ? (
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-20 text-slate-500 text-sm gap-2">
+              <Loader2 className="w-5 h-5 animate-spin text-[#7F1D1D]" />
+              <span>بارکردنی فایل و کۆدەکانی ئەپ...</span>
+            </div>
+          }
+        >
+          <AppSourcePanel />
         </Suspense>
       ) : (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[520px]">
